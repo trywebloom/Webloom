@@ -197,11 +197,30 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     }
     .wb-wordmark span {
       display: inline-block;
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s ease;
+      cursor: default;
+      transition:
+        transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+        color 0.3s ease,
+        text-shadow 0.3s ease,
+        filter 0.3s ease;
+      will-change: transform, text-shadow;
     }
     .wb-wordmark span:hover {
-      transform: translateY(-0.04em);
-      color: rgba(236, 223, 227, 0.32);
+      transform: translateY(-0.06em);
+      color: rgba(255, 247, 250, 0.98);
+      text-shadow:
+        0 0 8px rgba(236, 223, 227, 0.75),
+        0 0 20px rgba(236, 223, 227, 0.48),
+        0 0 38px rgba(190, 155, 174, 0.3);
+      filter: brightness(1.18);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wb-wordmark span {
+        transition: color 0.2s ease, text-shadow 0.2s ease;
+      }
+      .wb-wordmark span:hover {
+        transform: none;
+      }
     }
   </style>
 </head>
