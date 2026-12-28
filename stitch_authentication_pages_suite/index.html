@@ -934,8 +934,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         var isAutomated = Boolean(navigator.webdriver);
 
         if (!isAutomated && !reducedMotion && !window.__webloomLoader) {
-          window.__webloomLoader = true;
-          window.playWebloomLoader();
+          var playIntro = false;
+          try {
+            playIntro = localStorage.getItem('webloom:introPlayed') !== '1';
+            if (playIntro) localStorage.setItem('webloom:introPlayed', '1');
+          } catch (e) { playIntro = true; }
+          if (playIntro) {
+            window.__webloomLoader = true;
+            if (typeof window.playWebloomLoader === 'function') window.playWebloomLoader();
+          }
         }
 
         if (isAutomated || reducedMotion) return;
