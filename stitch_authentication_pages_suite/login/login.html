@@ -388,11 +388,7 @@ footer .wb-wordmark span:hover,footer .wb-wordmark span:focus-visible{transform:
         return data;
       }
       async function signIn(params) {
-        if (!isConfigured()) {
-          var preview = { access_token: 'preview-token', user: { id: 'preview-client', email: params.email, user_metadata: { full_name: params.email.split('@')[0] } } };
-          saveSession(preview, params.rememberSession !== false);
-          return { mode: 'preview', session: preview };
-        }
+        if (!isConfigured()) { throw new Error('Legacy Supabase sign-in is disabled. Firebase Authentication is required.'); }
         var data = await supabaseAuthRequest('token?grant_type=password', { email: params.email, password: params.password });
         saveSession(data, params.rememberSession !== false);
         return { mode: 'live', session: data };
