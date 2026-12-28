@@ -673,7 +673,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var isAutomated = Boolean(navigator.webdriver);
 
-        if (!isAutomated && !reducedMotion && !window.__webloomLoader) {
+        if (!isAutomated && !reducedMotion && !window.__webloomLoader &&
+            typeof window.playWebloomLoader === 'function') {
           var playIntro = false;
           try {
             playIntro = localStorage.getItem('webloom:introPlayed') !== '1';
@@ -681,7 +682,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           } catch (e) { playIntro = true; }
           if (playIntro) {
             window.__webloomLoader = true;
-            if (typeof window.playWebloomLoader === 'function') window.playWebloomLoader();
+            window.playWebloomLoader();
           }
         }
 
