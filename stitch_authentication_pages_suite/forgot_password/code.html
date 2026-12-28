@@ -167,7 +167,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       transform: translateY(-0.04em);
       color: rgba(236, 223, 227, 0.32);
     }
-  </style>
+  
+/* Consistent Webloom footer wordmark hover glow across every page */
+footer .wb-wordmark span {
+  display: inline-block;
+  position: relative;
+  cursor: default;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s ease, text-shadow 0.3s ease, filter 0.3s ease !important;
+  will-change: transform, text-shadow, filter;
+}
+footer .wb-wordmark span:hover,
+footer .wb-wordmark span:focus-visible {
+  transform: translateY(-0.12em) scale(1.055) !important;
+  color: #9b7bce !important;
+  text-shadow: 0 0 5px rgba(155,123,206,.55), 0 0 16px rgba(126,87,194,.5), 0 0 34px rgba(99,64,160,.32) !important;
+  filter: brightness(1.2) drop-shadow(0 0 10px rgba(126,87,194,.42)) drop-shadow(0 0 22px rgba(99,64,160,.25)) !important;
+}
+
+</style>
 </head>
 <body class="bg-light-background text-light-on-surface font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
