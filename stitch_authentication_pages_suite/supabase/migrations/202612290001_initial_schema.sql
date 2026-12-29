@@ -21,6 +21,8 @@ create table if not exists public.inquiries (
   title text not null,
   description text not null,
   service text not null default '',
+  budget text not null default '',
+  timeline text not null default '',
   status text not null default 'new' check (status in ('new','reviewing','in_progress','completed','rejected')),
   admin_notes text not null default '',
   created_at timestamptz not null default now(),
