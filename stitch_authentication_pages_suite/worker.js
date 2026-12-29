@@ -99,10 +99,17 @@ async function supabase(env, path, options = {}) {
 
 async function currentProfile(claims, env) {
   const isAdmin = adminEmails(env).has(String(claims.email || "").toLowerCase());
+  const existingRows = await supabase(
+    env,
+    "profiles?select=*&firebase_uid=eq." + encodeURIComponent(claims.sub),
+    { method: "GET" }
+  );
   const profile = {
     firebase_uid: claims.sub,
     email: claims.email || "",
-    full_name: claims.name || "",
+    // Preserve a name explicitly saved in the client portal. Firebase token
+    // claims can lag behind profile edits and must not overwrite that value.
+    full_name: existingRows?.[0]?.full_name || claims.name || "",
     role: isAdmin ? "admin" : "client",
     updated_at: new Date().toISOString()
   };
