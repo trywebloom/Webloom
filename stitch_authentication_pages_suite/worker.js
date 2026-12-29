@@ -99,10 +99,17 @@ async function supabase(env, path, options = {}) {
 
 async function currentProfile(claims, env) {
   const isAdmin = adminEmails(env).has(String(claims.email || "").toLowerCase());
+  const existingRows = await supabase(
+    env,
+    "profiles?select=*&firebase_uid=eq." + encodeURIComponent(claims.sub),
+    { method: "GET" }
+  );
   const profile = {
     firebase_uid: claims.sub,
     email: claims.email || "",
-    full_name: claims.name || "",
+    // Preserve a name explicitly saved in the client portal. Firebase token
+    // claims can lag behind profile edits and must not overwrite that value.
+    full_name: existingRows?.[0]?.full_name || claims.name || "",
     role: isAdmin ? "admin" : "client",
     updated_at: new Date().toISOString()
   };
@@ -122,6 +129,15 @@ async function handleApi(request, env) {
     const isAdmin = profile.role === "admin";
     if (url.pathname === "/api/me" && request.method === "GET") {
       return json({ user: { uid: claims.sub, email: claims.email, name: claims.name || "" }, profile });
+    }
+    if (url.pathname === "/api/me" && request.method === "PATCH") {
+      const input = await request.json();
+      const full_name = String(input.full_name || "").trim();
+      if (!full_name || full_name.length > 120) return json({ error: "Enter a valid name (1–120 characters)" }, 400);
+      const rows = await supabase(env, "profiles?firebase_uid=eq." + encodeURIComponent(claims.sub), {
+        method: "PATCH", body: JSON.stringify({ full_name, updated_at: new Date().toISOString() })
+      });
+      return json({ profile: rows?.[0] || { ...profile, full_name } });
     }
     if (url.pathname === "/api/inquiries" && request.method === "GET") {
       const rows = await supabase(env, "inquiries?select=*&firebase_uid=eq." + encodeURIComponent(claims.sub) + "&order=created_at.desc");
