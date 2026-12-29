@@ -132,10 +132,12 @@ async function handleApi(request, env) {
       const title = String(input.title || "").trim();
       const description = String(input.description || "").trim();
       const service = String(input.service || "").trim();
+      const budget = String(input.budget || "").trim();
+      const timeline = String(input.timeline || "").trim();
       if (!title || !description) return json({ error: "Title and description are required" }, 400);
       const rows = await supabase(env, "inquiries", {
         method: "POST",
-        body: JSON.stringify({ firebase_uid: claims.sub, client_email: claims.email, title, description, service }),
+        body: JSON.stringify({ firebase_uid: claims.sub, client_email: claims.email, title, description, service, budget, timeline }),
       });
       return json({ inquiry: rows?.[0] || null }, 201);
     }
