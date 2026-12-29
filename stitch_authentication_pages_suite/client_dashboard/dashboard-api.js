@@ -1,7 +1,7 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 const config={apiKey:"AIzaSyB3dqxFNuQeLmeCbavhpWnIS45ZDmX9CLg",authDomain:"webloom-12176.firebaseapp.com",projectId:"webloom-12176",appId:"1:206863477946:web:8a441b3d870cd76d4f6683"};
-const app=getApps().find(x=>x.name==="webloom-dashboard")||initializeApp(config,"webloom-dashboard");
+const app=getApps().find(x=>x.name==="[DEFAULT]")||initializeApp(config);
 const auth=getAuth(app);
 const $=id=>document.getElementById(id);
 const api=async(path,options={})=>{const user=auth.currentUser;if(!user)throw Error("Please sign in again.");const token=await user.getIdToken();const res=await fetch(path,{...options,headers:{authorization:"Bearer "+token,"content-type":"application/json",...(options.headers||{})}});const data=await res.json();if(!res.ok)throw Error(data.error||"Request failed");return data;};
