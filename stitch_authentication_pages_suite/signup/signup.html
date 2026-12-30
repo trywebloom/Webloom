@@ -469,16 +469,24 @@ footer .wb-wordmark span:hover,footer .wb-wordmark span:focus-visible{transform:
         var button = document.getElementById(buttonId);
         var input = document.getElementById(inputId);
         if (!button || !input) return;
-        button.addEventListener('click', function (event) {
+
+        // Assign one direct handler so repeated initialization cannot stack
+        // click listeners and both password fields behave identically.
+        button.onclick = function (event) {
           event.preventDefault();
           event.stopPropagation();
-          var show = input.type === 'password';
-          input.type = show ? 'text' : 'password';
-          button.querySelector('span').textContent = show ? 'visibility_off' : 'visibility';
-          button.setAttribute('aria-pressed', show ? 'true' : 'false');
+
+          var show = input.getAttribute('type') === 'password';
+          input.setAttribute('type', show ? 'text' : 'password');
+
+          var icon = button.querySelector('span');
+          if (icon) icon.textContent = show ? 'visibility_off' : 'visibility';
+
+          button.setAttribute('aria-pressed', String(show));
           button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-        });
+        };
       }
+
       bindPasswordToggle('toggle-reg-password', 'reg-password');
       bindPasswordToggle('toggle-reg-confirm', 'reg-confirm');
 
