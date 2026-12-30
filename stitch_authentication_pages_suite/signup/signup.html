@@ -309,7 +309,7 @@ footer .wb-wordmark span:hover,footer .wb-wordmark span:focus-visible{transform:
               <div class="relative flex items-center">
                 <span aria-hidden="true" class="material-symbols-outlined text-light-on-surface-variant absolute left-4 pointer-events-none">lock</span>
                 <input id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Min. 8 characters" class="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-gutter-2xl pr-gutter-2xl py-gutter-md font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-2 focus:ring-accent-soft transition-colors duration-state-change">
-                <button type="button" id="toggle-reg-password" aria-label="Toggle password visibility" class="absolute right-4 text-light-on-surface-variant hover:text-light-primary" data-component-id="button-icon" data-component-type="button" data-component-variant="icon">
+                <button type="button" id="toggle-reg-password" aria-label="Toggle password visibility" aria-pressed="false" class="absolute right-4 z-10 pointer-events-auto text-light-on-surface-variant hover:text-light-primary" data-component-id="button-icon" data-component-type="button" data-component-variant="icon">
                   <span aria-hidden="true" class="material-symbols-outlined text-title-lg">visibility</span>
                 </button>
               </div>
@@ -320,7 +320,7 @@ footer .wb-wordmark span:hover,footer .wb-wordmark span:focus-visible{transform:
               <div class="relative flex items-center">
                 <span aria-hidden="true" class="material-symbols-outlined text-light-on-surface-variant absolute left-4 pointer-events-none">verified</span>
                 <input id="reg-confirm" name="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Repeat password" class="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-gutter-2xl pr-gutter-2xl py-gutter-md font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-2 focus:ring-accent-soft transition-colors duration-state-change">
-                <button type="button" id="toggle-reg-confirm" aria-label="Toggle confirm password visibility" aria-pressed="false" class="absolute right-4 text-light-on-surface-variant hover:text-light-primary" data-component-id="button-icon" data-component-type="button" data-component-variant="icon">
+                <button type="button" id="toggle-reg-confirm" aria-label="Toggle confirm password visibility" aria-pressed="false" class="absolute right-4 z-10 pointer-events-auto text-light-on-surface-variant hover:text-light-primary" data-component-id="button-icon" data-component-type="button" data-component-variant="icon">
                   <span aria-hidden="true" class="material-symbols-outlined text-title-lg">visibility</span>
                 </button>
               </div>
@@ -489,6 +489,29 @@ footer .wb-wordmark span:hover,footer .wb-wordmark span:focus-visible{transform:
 
       bindPasswordToggle('toggle-reg-password', 'reg-password');
       bindPasswordToggle('toggle-reg-confirm', 'reg-confirm');
+
+      // Capture visibility clicks at document level as a reliable fallback.
+      // This also handles clicks landing on the icon span inside the button.
+      document.addEventListener('click', function (event) {
+        var button = event.target.closest('#toggle-reg-password, #toggle-reg-confirm');
+        if (!button) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        var inputId = button.id === 'toggle-reg-password' ? 'reg-password' : 'reg-confirm';
+        var field = document.getElementById(inputId);
+        if (!field) return;
+
+        var show = field.type === 'password';
+        field.type = show ? 'text' : 'password';
+
+        var icon = button.querySelector('span');
+        if (icon) icon.textContent = show ? 'visibility_off' : 'visibility';
+
+        button.setAttribute('aria-pressed', String(show));
+        button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      }, true);
 
       registerForm.addEventListener('submit', async function (e) {
         e.preventDefault();
