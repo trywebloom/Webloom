@@ -319,7 +319,10 @@ footer .wb-wordmark span:hover,footer .wb-wordmark span:focus-visible{transform:
               <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Confirm password</span>
               <div class="relative flex items-center">
                 <span aria-hidden="true" class="material-symbols-outlined text-light-on-surface-variant absolute left-4 pointer-events-none">verified</span>
-                <input id="reg-confirm" name="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Repeat password" class="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-gutter-2xl pr-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-2 focus:ring-accent-soft transition-colors duration-state-change">
+                <input id="reg-confirm" name="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Repeat password" class="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-gutter-2xl pr-gutter-2xl py-gutter-md font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-2 focus:ring-accent-soft transition-colors duration-state-change">
+                <button type="button" id="toggle-reg-confirm" aria-label="Toggle confirm password visibility" aria-pressed="false" class="absolute right-4 text-light-on-surface-variant hover:text-light-primary" data-component-id="button-icon" data-component-type="button" data-component-variant="icon">
+                  <span aria-hidden="true" class="material-symbols-outlined text-title-lg">visibility</span>
+                </button>
               </div>
             </label>
           </div>
@@ -462,13 +465,22 @@ footer .wb-wordmark span:hover,footer .wb-wordmark span:focus-visible{transform:
         alertMsg.textContent = message;
       }
 
-      var togglePwdBtn = document.getElementById('toggle-reg-password');
-      var regPwdInput = document.getElementById('reg-password');
-      togglePwdBtn.addEventListener('click', function () {
-        var isPwd = regPwdInput.type === 'password';
-        regPwdInput.type = isPwd ? 'text' : 'password';
-        togglePwdBtn.querySelector('span').textContent = isPwd ? 'visibility_off' : 'visibility';
-      });
+      function bindPasswordToggle(buttonId, inputId) {
+        var button = document.getElementById(buttonId);
+        var input = document.getElementById(inputId);
+        if (!button || !input) return;
+        button.addEventListener('click', function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          var show = input.type === 'password';
+          input.type = show ? 'text' : 'password';
+          button.querySelector('span').textContent = show ? 'visibility_off' : 'visibility';
+          button.setAttribute('aria-pressed', show ? 'true' : 'false');
+          button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+      }
+      bindPasswordToggle('toggle-reg-password', 'reg-password');
+      bindPasswordToggle('toggle-reg-confirm', 'reg-confirm');
 
       registerForm.addEventListener('submit', async function (e) {
         e.preventDefault();
