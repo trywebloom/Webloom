@@ -469,14 +469,6 @@ footer .wb-wordmark span:hover,footer .wb-wordmark span:focus-visible{transform:
         alertMsg.textContent = message;
       }
 
-      var togglePwdBtn = document.getElementById('toggle-login-password');
-      var loginPwdInput = document.getElementById('login-password');
-      togglePwdBtn.addEventListener('click', function () {
-        var isPwd = loginPwdInput.type === 'password';
-        loginPwdInput.type = isPwd ? 'text' : 'password';
-        togglePwdBtn.querySelector('span').textContent = isPwd ? 'visibility_off' : 'visibility';
-      });
-
       loginForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         var email = document.getElementById('login-email').value.trim();
