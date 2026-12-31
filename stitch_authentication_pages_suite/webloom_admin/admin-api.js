@@ -10,6 +10,16 @@ const config = {
 
 const app = getApps().find(x => x.name === "[DEFAULT]") || initializeApp(config);
 const auth = getAuth(app);
+const statuses = [
+  ["new", "New"],
+  ["reviewing", "Reviewing"],
+  ["in_progress", "In progress"],
+  ["completed", "Completed"],
+  ["rejected", "Rejected"]
+];
+let inquiries = [];
+let activeFilter = "all";
+let searchTerm = "";
 
 const api = async (path, options = {}) => {
   const user = auth.currentUser;
@@ -37,8 +47,157 @@ function toast(message) {
   if (element) {
     element.textContent = message;
     element.classList.remove("hidden");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => element.classList.add("hidden"), 3200);
   } else {
     alert(message);
+  }
+}
+
+function dateLabel(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], {
+    day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit"
+  });
+}
+
+function statusOptions(selected) {
+  return statuses.map(([value, label]) =>
+    '<option value="' + value + '"' + (value === selected ? " selected" : "") + '>' + label + '</option>'
+  ).join("");
+}
+
+function setupInquiryControls() {
+  const section = document.getElementById("inquiries");
+  const tableWrap = section?.querySelector(".overflow-x-auto");
+  if (!section || !tableWrap || document.getElementById("inquiry-search")) return;
+
+  const controls = document.createElement("div");
+  controls.className = "flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between";
+  controls.innerHTML = `
+    <label class="flex-1">
+      <span class="sr-only">Search inquiries</span>
+      <input id="inquiry-search" type="search" placeholder="Search by client email, title or service…"
+        class="w-full rounded-lg border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3 text-sm focus:border-light-primary focus:outline-none">
+    </label>
+    <span id="inquiry-count" class="font-mono text-mono-sm text-light-on-surface-variant"></span>`;
+  tableWrap.parentNode.insertBefore(controls, tableWrap);
+
+  const filterGroup = section.querySelector('[aria-label="Filter inquiries by status"]');
+  if (filterGroup) {
+    filterGroup.innerHTML = [
+      ["all", "All"], ...statuses.map(([value, label]) => [value, label])
+    ].map(([value, label], index) =>
+      '<button type="button" data-status="' + value + '" aria-pressed="' + (index === 0) +
+      '" class="inquiry-filter-btn rounded-full px-gutter-md py-gutter-xs font-label text-label-sm ' +
+      (index === 0 ? "bg-light-primary text-light-on-primary" : "bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant") +
+      ' transition-colors">' + label + '</button>'
+    ).join("");
+    filterGroup.addEventListener("click", event => {
+      const button = event.target.closest("[data-status]");
+      if (!button) return;
+      activeFilter = button.dataset.status;
+      filterGroup.querySelectorAll("[data-status]").forEach(item => {
+        const active = item === button;
+        item.setAttribute("aria-pressed", String(active));
+        item.classList.toggle("bg-light-primary", active);
+        item.classList.toggle("text-light-on-primary", active);
+        item.classList.toggle("bg-light-surface-container-low", !active);
+      });
+      renderInquiries();
+    });
+  }
+
+  controls.querySelector("#inquiry-search").addEventListener("input", event => {
+    searchTerm = event.target.value.trim().toLowerCase();
+    renderInquiries();
+  });
+}
+
+function renderInquiries() {
+  const body = document.getElementById("inquiry-rows");
+  if (!body) return;
+
+  const filtered = inquiries.filter(item => {
+    const statusMatch = activeFilter === "all" || (item.status || "new") === activeFilter;
+    const haystack = [item.client_email, item.title, item.service, item.description]
+      .join(" ").toLowerCase();
+    return statusMatch && haystack.includes(searchTerm);
+  });
+
+  const count = document.getElementById("inquiry-count");
+  if (count) count.textContent = filtered.length + " of " + inquiries.length + " inquiries";
+
+  body.innerHTML = filtered.map(item => {
+    const id = esc(item.id);
+    const status = item.status || "new";
+    return `
+      <tr class="border-b border-light-outline-variant align-top">
+        <td class="py-4 pr-3">
+          <div class="font-semibold text-light-on-surface break-all">${esc(item.client_email || "Unknown client")}</div>
+          <div class="mt-1 text-xs text-light-on-surface-variant">${esc(item.firebase_uid || "")}</div>
+        </td>
+        <td class="py-4 px-3">
+          <div class="font-semibold text-light-on-surface">${esc(item.title || "Untitled inquiry")}</div>
+          <div class="mt-1 text-xs text-light-on-surface-variant">${esc(item.service || "Service not specified")}</div>
+        </td>
+        <td class="py-4 px-3">
+          <select data-status-select="${id}" aria-label="Status for ${esc(item.title)}"
+            class="max-w-full rounded-lg border border-light-outline-variant bg-white p-2 text-sm">
+            ${statusOptions(status)}
+          </select>
+          <button type="button" data-save-status="${id}"
+            class="mt-2 block rounded-full border border-light-outline-variant px-3 py-1.5 text-xs hover:border-light-primary">Save status</button>
+        </td>
+        <td class="py-4 pl-3 text-right text-xs text-light-on-surface-variant whitespace-nowrap">${esc(dateLabel(item.created_at))}</td>
+      </tr>
+      <tr class="border-b border-light-outline-variant">
+        <td colspan="4" class="pb-5 pt-2">
+          <details class="rounded-lg bg-light-surface-container-low p-4">
+            <summary class="cursor-pointer font-semibold text-sm text-light-primary">View details &amp; internal notes</summary>
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+              <div><div class="text-xs uppercase tracking-wide text-light-on-surface-variant">Budget</div><div class="mt-1">${esc(item.budget || "Not provided")}</div></div>
+              <div><div class="text-xs uppercase tracking-wide text-light-on-surface-variant">Timeline</div><div class="mt-1">${esc(item.timeline || "Not provided")}</div></div>
+              <div><div class="text-xs uppercase tracking-wide text-light-on-surface-variant">Received</div><div class="mt-1">${esc(dateLabel(item.created_at))}</div></div>
+            </div>
+            <div class="mt-4">
+              <div class="text-xs uppercase tracking-wide text-light-on-surface-variant">Project description</div>
+              <p class="mt-2 whitespace-pre-wrap break-words text-sm text-light-on-surface">${esc(item.description || "No description supplied.")}</p>
+            </div>
+            <div class="mt-4">
+              <label class="block text-xs uppercase tracking-wide text-light-on-surface-variant" for="admin-note-${id}">Private admin notes</label>
+              <textarea id="admin-note-${id}" data-note="${id}" rows="3" maxlength="5000"
+                placeholder="Add internal context, follow-ups or decisions…"
+                class="mt-2 w-full rounded-lg border border-light-outline-variant bg-white p-3 text-sm focus:border-light-primary focus:outline-none">${esc(item.admin_notes || "")}</textarea>
+              <button type="button" data-save-note="${id}"
+                class="mt-2 rounded-full bg-light-primary px-4 py-2 text-xs font-semibold text-white hover:opacity-90">Save private note</button>
+            </div>
+          </details>
+        </td>
+      </tr>`;
+  }).join("") || '<tr><td colspan="4" class="py-8 text-center text-sm text-light-on-surface-variant">No inquiries match this search.</td></tr>';
+}
+
+async function saveInquiryField(id, field, value, button) {
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = "Saving…";
+  try {
+    const result = await api("/api/admin/inquiries/" + encodeURIComponent(id), {
+      method: "PATCH",
+      body: JSON.stringify({ [field]: value })
+    });
+    const updated = result.inquiry;
+    const index = inquiries.findIndex(item => String(item.id) === String(id));
+    if (index !== -1 && updated) inquiries[index] = { ...inquiries[index], ...updated };
+    else if (index !== -1) inquiries[index][field] = value;
+    toast(field === "status" ? "Inquiry status updated." : "Private note saved.");
+    renderInquiries();
+  } catch (error) {
+    toast(error.message);
+    button.disabled = false;
+    button.textContent = original;
   }
 }
 
@@ -55,45 +214,24 @@ onAuthStateChanged(auth, async user => {
       return;
     }
 
+    setupInquiryControls();
     const data = await api("/api/admin/inquiries");
-    const inquiries = data.inquiries || [];
-    const body = document.getElementById("inquiry-rows");
+    inquiries = data.inquiries || [];
+    renderInquiries();
 
-    if (!body) {
-      toast("Admin page is missing its inquiry table.");
-      return;
-    }
-
-    body.innerHTML = inquiries.map(item =>
-      '<tr><td>' + esc(item.client_email) +
-      '</td><td>' + esc(item.title) +
-      '</td><td>' + esc(item.service) +
-      '</td><td><select data-id="' + esc(item.id) + '" class="border rounded p-2">' +
-      '<option value="new">New</option><option value="reviewing">Reviewing</option>' +
-      '<option value="in_progress">In progress</option><option value="completed">Completed</option>' +
-      '<option value="rejected">Rejected</option></select></td>' +
-      '<td><button data-save="' + esc(item.id) + '" class="rounded-full px-3 py-2 border">Save</button></td></tr>'
-    ).join("") || '<tr><td colspan="5">No inquiries yet.</td></tr>';
-
-    for (const item of inquiries) {
-      const select = body.querySelector('select[data-id="' + CSS.escape(String(item.id)) + '"]');
-      if (select) select.value = item.status || "new";
-    }
-
-    body.querySelectorAll("[data-save]").forEach(button => {
-      button.addEventListener("click", async () => {
-        const id = button.dataset.save;
-        const select = body.querySelector('select[data-id="' + CSS.escape(id) + '"]');
-        try {
-          await api("/api/admin/inquiries/" + encodeURIComponent(id), {
-            method: "PATCH",
-            body: JSON.stringify({ status: select.value })
-          });
-          toast("Inquiry updated.");
-        } catch (error) {
-          toast(error.message);
-        }
-      });
+    document.getElementById("inquiry-rows")?.addEventListener("click", event => {
+      const statusButton = event.target.closest("[data-save-status]");
+      const noteButton = event.target.closest("[data-save-note]");
+      if (statusButton) {
+        const id = statusButton.dataset.saveStatus;
+        const select = document.querySelector('[data-status-select="' + CSS.escape(id) + '"]');
+        if (select) saveInquiryField(id, "status", select.value, statusButton);
+      }
+      if (noteButton) {
+        const id = noteButton.dataset.saveNote;
+        const textarea = document.querySelector('[data-note="' + CSS.escape(id) + '"]');
+        if (textarea) saveInquiryField(id, "admin_notes", textarea.value, noteButton);
+      }
     });
   } catch (error) {
     toast(error.message);
